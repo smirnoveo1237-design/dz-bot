@@ -57,9 +57,30 @@ function startHealthServer(): void {
   console.log(`🩺 Health-сервер слушает порт ${port}`);
 }
 
+/**
+ * Free-план Render усыпляет инстанс после 15 минут без входящих запросов.
+ * Render сам сообщает публичный адрес в RENDER_EXTERNAL_URL — пингуем свой /health,
+ * чтобы трафик считался входящим и бот не засыпал.
+ */
+function startSelfPing(): void {
+  const base = (process.env.RENDER_EXTERNAL_URL ?? "").trim();
+  if (!base) return;
+  const url = `${base.replace(/\/+$/, "")}/health`;
+  const everyMs = 10 * 60 * 1000;
+  setInterval(() => {
+    fetch(url, { signal: AbortSignal.timeout(20_000) })
+      .then((res) => {
+        if (!res.ok) console.warn(`self-ping: HTTP ${res.status}`);
+      })
+      .catch((err) => console.warn("self-ping:", err?.message ?? err));
+  }, everyMs);
+  console.log(`🔁 Self-ping каждые 10 минут: ${url}`);
+}
+
 console.log("🚀 Запускаю бота…");
 
 startHealthServer();
+startSelfPing();
 
 await bot.api.setMyCommands(COMMANDS).catch((err) => {
   console.warn("Не удалось обновить список команд:", err?.message ?? err);
