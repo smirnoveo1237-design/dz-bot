@@ -1,0 +1,31 @@
+name: keepalive
+
+on:
+  schedule:
+    # Render free засыпает после 15 минут без запросов — пингуем каждые 5 минут.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Render /health
+        run: |
+          url="https://dz-bot-lgaz.onrender.com/health"
+          for i in 1 2 3; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "$url" || echo 000)
+            if [ "$code" = "200" ]; then
+              echo "ping ok (http $code)"
+              exit 0
+            fi
+            echo "attempt $i: http=$code"
+            sleep 20
+          done
+          echo "health check failed"
+          exit 1
