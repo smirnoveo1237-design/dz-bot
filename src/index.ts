@@ -67,10 +67,15 @@ function startSelfPing(): void {
   if (!base) return;
   const url = `${base.replace(/\/+$/, "")}/health`;
   const everyMs = 10 * 60 * 1000;
+  let firstPingLogged = false;
   setInterval(() => {
     fetch(url, { signal: AbortSignal.timeout(20_000) })
       .then((res) => {
         if (!res.ok) console.warn(`self-ping: HTTP ${res.status}`);
+        else if (!firstPingLogged) {
+          firstPingLogged = true;
+          console.log(`🩺 Self-ping сработал: HTTP ${res.status}`);
+        }
       })
       .catch((err) => console.warn("self-ping:", err?.message ?? err));
   }, everyMs);
