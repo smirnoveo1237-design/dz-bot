@@ -88,10 +88,32 @@ await bot.api.setMyCommands(COMMANDS).catch((err) => {
 
 startReminders(bot);
 
-await bot.start({
-  allowed_updates: ["message", "callback_query"],
-  drop_pending_updates: false,
-  onStart: (me) => {
-    console.log(`✅ Бот @${me.username} на связи. Пиши ему в Telegram.`);
-  },
-});
+/**
+ * Поллинг с перезапуском: при деплое Render на несколько секунд
+ * держит старый и новый инстанс одновременно, и Telegram отвечает 409
+ * на getUpdates. Раньше это убивало процесс и деплой откатывался.
+ */
+async function startPolling(): Promise<void> {
+  for (let attempt = 1; !stopping; attempt++) {
+    try {
+      await bot.start({
+        allowed_updates: ["message", "callback_query"],
+        drop_pending_updates: false,
+        onStart: (me) => {
+          console.log(`✅ Бот @${me.username} на связи. Пиши ему в Telegram.`);
+        },
+      });
+      if (stopping) return;
+      console.warn("Поллинг завершился сам — перезапускаю.");
+    } catch (err) {
+      if (stopping) return;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("⛔ Поллинг прерван:", msg);
+    }
+    const waitMs = Math.min(30_000, 3_000 * attempt);
+    console.log(`↻ Повтор через ${Math.round(waitMs / 1000)} с…`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+}
+
+await startPolling();
