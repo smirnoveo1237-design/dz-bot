@@ -69,7 +69,7 @@ data/dz.sqlite  — база (создаётся сама, в git не попа�
 Бот крутится как **web service** из Docker-образа (`Dockerfile`): Render требует открытый порт, поэтому вместе с поллингом поднимается health-сервер на `PORT` (`/health` → `ok`).
 
 - сервис: `dz-bot` (Frankfurt, план free), https://dz-bot-lgaz.onrender.com
-- репозиторий: https://github.com/smirnoveo1237-design/dz-bot (push в `main` = автодеплой)
+- репозиторий: https://github.com/smirnoveo1237-design/dz-bot — пересборка кнопкой **Manual Deploy** в дашборде; автодеплой по push заработает, если выдать GitHub-приложению Render доступ к этому репозиторию
 - переменные окружения: `BOT_TOKEN`, `DEFAULT_TZ=180`
 
 Локально контейнер можно проверить так:
